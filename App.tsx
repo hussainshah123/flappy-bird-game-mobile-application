@@ -1,43 +1,66 @@
 /**
- * Sample React Native App
- * https://github.com/facebook/react-native
+ * Flappy Wings Adventure
  *
  * @format
  */
 
-import { NewAppScreen } from '@react-native/new-app-screen';
-import { StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
-import {
-  SafeAreaProvider,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
+import React, { useEffect } from 'react';
+import { StatusBar, StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-function App() {
-  const isDarkMode = useColorScheme() === 'dark';
+import { SoundManager } from './src/audio/SoundManager';
+import { RootNavigator } from './src/navigation/RootNavigator';
+import { GameStoreProvider, useStore } from './src/state/GameStore';
 
-  return (
-    <SafeAreaProvider>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <AppContent />
-    </SafeAreaProvider>
-  );
+/**
+ * Boots audio once the saved settings are known, and keeps the mixer in sync
+ * with the toggles afterwards. Kept out of the provider so a settings change
+ * re-runs only these effects.
+ */
+function AudioBridge() {
+  const { ready, data } = useStore();
+  const { sound, music } = data.settings;
+
+  useEffect(() => {
+    if (!ready) return;
+    SoundManager.init({ sound, music });
+    if (music) SoundManager.startMusic();
+  }, [ready, sound, music]);
+
+  useEffect(() => {
+    SoundManager.setSoundEnabled(sound);
+  }, [sound]);
+
+  useEffect(() => {
+    SoundManager.setMusicEnabled(music);
+  }, [music]);
+
+  useEffect(() => () => SoundManager.release(), []);
+
+  return null;
 }
 
-function AppContent() {
-  const safeAreaInsets = useSafeAreaInsets();
-
+function App() {
   return (
-    <View style={styles.container}>
-      <NewAppScreen
-        templateFileName="App.tsx"
-        safeAreaInsets={safeAreaInsets}
-      />
-    </View>
+    <GestureHandlerRootView style={styles.root}>
+      <SafeAreaProvider>
+        <StatusBar
+          barStyle="light-content"
+          translucent
+          backgroundColor="transparent"
+        />
+        <GameStoreProvider>
+          <AudioBridge />
+          <RootNavigator />
+        </GameStoreProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  root: {
     flex: 1,
   },
 });
