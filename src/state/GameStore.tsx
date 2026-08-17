@@ -101,6 +101,8 @@ interface Store {
   /** Folds a finished run into the save and returns what the player earned. */
   commitRun: (result: RunResult) => RunOutcome;
   buyBird: (id: string) => boolean;
+  /** Unlock a bird for free after the player watches a rewarded ad. */
+  unlockBirdViaAd: (id: string) => boolean;
   selectBird: (id: string) => void;
   setSetting: <K extends keyof Settings>(key: K, value: Settings[K]) => void;
   resetProgress: () => void;
@@ -253,6 +255,26 @@ export function GameStoreProvider({ children }: { children: React.ReactNode }) {
     [persist],
   );
 
+  const unlockBirdViaAd = useCallback(
+    (id: string) => {
+      const prev = latest.current;
+      const bird = BIRDS.find(b => b.id === id);
+      if (!bird || prev.unlocked.includes(id)) {
+        return false;
+      }
+      const next: SaveData = {
+        ...prev,
+        unlocked: [...prev.unlocked, id],
+        selected: id,
+      };
+      latest.current = next;
+      setData(next);
+      persist(next);
+      return true;
+    },
+    [persist],
+  );
+
   const selectBird = useCallback(
     (id: string) => {
       apply(prev =>
@@ -288,11 +310,21 @@ export function GameStoreProvider({ children }: { children: React.ReactNode }) {
       stats: statsOf(data),
       commitRun,
       buyBird,
+      unlockBirdViaAd,
       selectBird,
       setSetting,
       resetProgress,
     }),
-    [ready, data, commitRun, buyBird, selectBird, setSetting, resetProgress],
+    [
+      ready,
+      data,
+      commitRun,
+      buyBird,
+      unlockBirdViaAd,
+      selectBird,
+      setSetting,
+      resetProgress,
+    ],
   );
 
   return (

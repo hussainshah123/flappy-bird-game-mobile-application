@@ -6,6 +6,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { runOnJS } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useRewardedAdFlow } from '../ads/AdService';
 import { SoundManager, playSfx } from '../audio/SoundManager';
 import { birdById } from '../data/birds';
 import { useGameEngine } from '../game/useGameEngine';
@@ -33,6 +34,9 @@ export function GameScreen({ navigation }: Props) {
 
   const [results, setResults] = useState<Results | null>(null);
   const [paused, setPaused] = useState(false);
+
+  // Rewarded ad for the "Continue" button.
+  const { isLoaded: adLoaded, isShowing: adShowing, showAd } = useRewardedAdFlow();
 
   // The engine calls this from the UI thread via runOnJS the moment the bird
   // hits the ground, so it must not depend on any render-scoped state.
@@ -96,6 +100,20 @@ export function GameScreen({ navigation }: Props) {
   const goHome = useCallback(() => {
     navigation.navigate('Home');
   }, [navigation]);
+
+  /* ------------------------------------------------------- continue (ad) */
+
+  const handleContinue = useCallback(async () => {
+    if (adShowing) return;
+    const earned = await showAd();
+    if (earned) {
+      // The player watched the ad — restart the run so they can fly again.
+      SoundManager.play('unlock');
+      doRestart();
+    }
+    // If not earned (ad not ready / dismissed early), the Game Over panel
+    // simply stays in place.
+  }, [adShowing, showAd, doRestart]);
 
   // Backgrounding the app must never cost the player a run.
   const resultsRef = useRef(results);
@@ -161,6 +179,8 @@ export function GameScreen({ navigation }: Props) {
           best={results.best}
           onRetry={doRestart}
           onHome={goHome}
+          onContinue={handleContinue}
+          canContinue={adLoaded && !adShowing}
         />
       ) : null}
     </View>

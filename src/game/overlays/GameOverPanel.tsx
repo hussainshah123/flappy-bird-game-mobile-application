@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
@@ -75,6 +75,10 @@ interface Props {
   best: number;
   onRetry: () => void;
   onHome: () => void;
+  /** Watch a rewarded ad to continue the run. */
+  onContinue: () => void;
+  /** Whether a rewarded ad is currently loaded and ready to show. */
+  canContinue: boolean;
 }
 
 export const GameOverPanel = React.memo(function GameOverPanelBase({
@@ -83,10 +87,20 @@ export const GameOverPanel = React.memo(function GameOverPanelBase({
   best,
   onRetry,
   onHome,
+  onContinue,
+  canContinue,
 }: Props) {
   const enter = useSharedValue(0);
   const medalPop = useSharedValue(0);
   const bestPulse = useSharedValue(0);
+
+  // Stagger the continue button in after the rest of the panel so the eye
+  // lands on the score first.
+  const [showContinue, setShowContinue] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setShowContinue(true), 520);
+    return () => clearTimeout(t);
+  }, []);
 
   useEffect(() => {
     enter.value = withTiming(1, {
@@ -127,6 +141,11 @@ export const GameOverPanel = React.memo(function GameOverPanelBase({
 
   const bestStyle = useAnimatedStyle(() => ({
     transform: [{ scale: 1 + bestPulse.value * 0.06 }],
+  }));
+
+  const continueStyle = useAnimatedStyle(() => ({
+    opacity: showContinue ? 1 : 0,
+    transform: [{ translateY: (showContinue ? 0 : s(12)) * (1 - enter.value) }],
   }));
 
   const medal = useMemo(() => medalFor(result.score), [result.score]);
@@ -215,10 +234,17 @@ export const GameOverPanel = React.memo(function GameOverPanelBase({
           ) : null}
         </View>
 
-        <View style={styles.actions}>
+        <Animated.View style={[styles.actions, continueStyle]}>
+          <Button
+            label="CONTINUE"
+            icon="📺"
+            variant="primary"
+            disabled={!canContinue}
+            onPress={onContinue}
+          />
           <Button label="RETRY" icon="↻" onPress={onRetry} />
           <Button label="HOME" variant="secondary" onPress={onHome} />
-        </View>
+        </Animated.View>
       </Animated.View>
     </View>
   );

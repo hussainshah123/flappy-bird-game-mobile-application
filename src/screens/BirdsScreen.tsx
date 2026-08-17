@@ -17,6 +17,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useRewardedAdFlow } from '../ads/AdService';
 import { SoundManager } from '../audio/SoundManager';
 import { BIRDS } from '../data/birds';
 import { useStore } from '../state/GameStore';
@@ -42,8 +43,11 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Birds'>;
 const CARD = s(84);
 
 export function BirdsScreen({ navigation }: Props) {
-  const { data, buyBird, selectBird } = useStore();
+  const { data, buyBird, selectBird, unlockBirdViaAd } = useStore();
   const insets = useSafeAreaInsets();
+
+  // Rewarded ad for the "Watch Ad to Unlock" button.
+  const { isLoaded: adLoaded, isShowing: adShowing, showAd } = useRewardedAdFlow();
 
   const selectedIndex = Math.max(
     0,
@@ -99,10 +103,21 @@ export function BirdsScreen({ navigation }: Props) {
     );
   }, [unlocked, selectBird, bird.id, buyBird, shake]);
 
+  const onWatchAd = useCallback(async () => {
+    if (adShowing) return;
+    const earned = await showAd();
+    if (earned && unlockBirdViaAd(bird.id)) {
+      SoundManager.play('unlock');
+    }
+  }, [adShowing, showAd, unlockBirdViaAd, bird.id]);
+
   const actionLabel = useMemo(() => {
     if (!unlocked) return `UNLOCK  ★ ${bird.cost.toLocaleString()}`;
     return data.selected === bird.id ? 'SELECTED' : 'SELECT';
   }, [unlocked, bird.cost, bird.id, data.selected]);
+
+  // Show the "Watch Ad" button only for locked birds the player can't afford.
+  const canWatchAd = !unlocked && !affordable && adLoaded && !adShowing;
 
   return (
     <View style={styles.root}>
@@ -196,6 +211,14 @@ export function BirdsScreen({ navigation }: Props) {
             { paddingBottom: insets.bottom + s(12) },
           ]}
         >
+          {canWatchAd ? (
+            <Button
+              label="WATCH AD"
+              icon="📺"
+              variant="secondary"
+              onPress={onWatchAd}
+            />
+          ) : null}
           <Button
             label={actionLabel}
             variant={unlocked ? 'primary' : affordable ? 'primary' : 'secondary'}
@@ -294,5 +317,6 @@ const styles = StyleSheet.create({
   },
   action: {
     paddingTop: s(6),
+    gap: s(10),
   },
 });

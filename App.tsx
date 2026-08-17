@@ -9,6 +9,7 @@ import { StatusBar, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { initAdMob, requestConsent } from './src/ads/AdService';
 import { SoundManager } from './src/audio/SoundManager';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { GameStoreProvider, useStore } from './src/state/GameStore';
@@ -41,6 +42,21 @@ function AudioBridge() {
   return null;
 }
 
+/**
+ * Initialises Google Mobile Ads once on mount. Consent is requested first
+ * (best-effort), then the SDK is initialised and the first rewarded ad is
+ * pre-loaded so it's ready by the time the player reaches the Game Over screen.
+ */
+function AdMobBridge() {
+  useEffect(() => {
+    requestConsent()
+      .then(() => initAdMob())
+      .catch(e => console.warn('[AdMobBridge] init error:', e));
+  }, []);
+
+  return null;
+}
+
 function App() {
   return (
     <GestureHandlerRootView style={styles.root}>
@@ -52,6 +68,7 @@ function App() {
         />
         <GameStoreProvider>
           <AudioBridge />
+          <AdMobBridge />
           <RootNavigator />
         </GameStoreProvider>
       </SafeAreaProvider>

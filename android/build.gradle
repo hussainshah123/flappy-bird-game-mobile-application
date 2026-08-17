@@ -19,3 +19,13 @@ buildscript {
 }
 
 apply plugin: "com.facebook.react.rootproject"
+
+subprojects {
+    tasks.matching { it.name.startsWith("compile") && it.name.endsWith("Kotlin") }.configureEach { t ->
+        if (t.hasProperty("compilerOptions")) {
+            t.compilerOptions.freeCompilerArgs.add("-Xskip-metadata-version-check")
+        } else if (t.hasProperty("kotlinOptions")) {
+            t.kotlinOptions.freeCompilerArgs += ["-Xskip-metadata-version-check"]
+        }
+    }
+}
