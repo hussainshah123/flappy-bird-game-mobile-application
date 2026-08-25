@@ -1,4 +1,4 @@
-package com.flappybirds
+package com.fortdice.flappybird
 
 import android.app.Application
 import com.facebook.react.PackageList

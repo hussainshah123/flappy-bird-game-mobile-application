@@ -280,12 +280,14 @@ const styles = StyleSheet.create({
   },
   card: {
     width: CARD,
+    height: s(116),
     borderRadius: radii.md,
     backgroundColor: 'rgba(255, 253, 246, 0.9)',
     borderWidth: s(2),
     borderColor: 'transparent',
     paddingVertical: s(8),
     alignItems: 'center',
+    justifyContent: 'center',
     ...shadow.button,
   },
   cardActive: {
@@ -311,9 +313,10 @@ const styles = StyleSheet.create({
   },
   cardMark: {
     fontSize: fs(12),
+    lineHeight: fs(14),
     marginTop: s(2),
     color: colors.accent,
-    minHeight: fs(14),
+    includeFontPadding: false,
   },
   action: {
     paddingTop: s(6),

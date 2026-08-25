@@ -11,14 +11,14 @@ import GoogleMobileAds, {
  * Ad unit IDs.
  *
  * The publisher supplied a single rewarded ad unit:
- *   ca-app-pub-9318693466829633/1191139184
+ *   ca-app-pub-4687548663016677/6741754856
  *
  * In debug builds we swap in Google's test IDs so the real unit never serves
  * a real ad to a developer device.
  */
 export const REWARDED_AD_UNIT_ID = __DEV__
   ? TestIds.REWARDED
-  : 'ca-app-pub-9318693466829633/1191139184';
+  : 'ca-app-pub-4687548663016677/6741754856';
 
 /* ----------------------------------------------------------------- state */
 

@@ -1,4 +1,4 @@
-package com.flappybirds
+package com.fortdice.flappybird
 
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
