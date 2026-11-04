@@ -6,7 +6,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { runOnJS } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useRewardedAdFlow } from '../ads/AdService';
+import { recordLoss, useRewardedAdFlow } from '../ads/AdService';
 import { SoundManager, playSfx } from '../audio/SoundManager';
 import { birdById } from '../data/birds';
 import { useGameEngine } from '../game/useGameEngine';
@@ -25,6 +25,8 @@ interface Results {
   result: RunResult;
   outcome: RunOutcome;
   best: number;
+  /** Every 3rd loss, Retry/Continue play a rewarded ad first. */
+  needsAd: boolean;
 }
 
 export function GameScreen({ navigation }: Props) {
@@ -35,7 +37,7 @@ export function GameScreen({ navigation }: Props) {
   const [results, setResults] = useState<Results | null>(null);
   const [paused, setPaused] = useState(false);
 
-  // Rewarded ad for the "Continue" button.
+  // Rewarded ad, played before Retry/Continue on every 3rd loss.
   const { isLoaded: adLoaded, isShowing: adShowing, showAd } = useRewardedAdFlow();
 
   // The engine calls this from the UI thread via runOnJS the moment the bird
@@ -47,6 +49,7 @@ export function GameScreen({ navigation }: Props) {
         result,
         outcome,
         best: Math.max(outcome.previousBest, result.score),
+        needsAd: recordLoss(),
       });
       if (outcome.isBest) {
         SoundManager.play('best');
@@ -103,17 +106,17 @@ export function GameScreen({ navigation }: Props) {
 
   /* ------------------------------------------------------- continue (ad) */
 
-  const handleContinue = useCallback(async () => {
+  const needsAd = results?.needsAd ?? false;
+
+  // Retry and Continue both land here. On an ad loss the ad plays first;
+  // if none is loaded (e.g. offline) the player is never blocked.
+  const handlePlayAgain = useCallback(async () => {
     if (adShowing) return;
-    const earned = await showAd();
-    if (earned) {
-      // The player watched the ad — restart the run so they can fly again.
-      SoundManager.play('unlock');
-      doRestart();
+    if (needsAd && adLoaded) {
+      await showAd();
     }
-    // If not earned (ad not ready / dismissed early), the Game Over panel
-    // simply stays in place.
-  }, [adShowing, showAd, doRestart]);
+    doRestart();
+  }, [needsAd, adLoaded, adShowing, showAd, doRestart]);
 
   // Backgrounding the app must never cost the player a run.
   const resultsRef = useRef(results);
@@ -177,10 +180,11 @@ export function GameScreen({ navigation }: Props) {
           result={results.result}
           outcome={results.outcome}
           best={results.best}
-          onRetry={doRestart}
+          onRetry={handlePlayAgain}
           onHome={goHome}
-          onContinue={handleContinue}
-          canContinue={adLoaded && !adShowing}
+          onContinue={handlePlayAgain}
+          needsAd={needsAd}
+          canContinue={!adShowing}
         />
       ) : null}
     </View>

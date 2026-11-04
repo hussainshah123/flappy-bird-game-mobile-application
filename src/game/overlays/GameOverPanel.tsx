@@ -75,9 +75,11 @@ interface Props {
   best: number;
   onRetry: () => void;
   onHome: () => void;
-  /** Watch a rewarded ad to continue the run. */
+  /** Continue the run (an ad plays first when `needsAd`). */
   onContinue: () => void;
-  /** Whether a rewarded ad is currently loaded and ready to show. */
+  /** Whether Retry/Continue will play an ad first this time. */
+  needsAd: boolean;
+  /** Whether Continue can be pressed (false while an ad is on screen). */
   canContinue: boolean;
 }
 
@@ -88,6 +90,7 @@ export const GameOverPanel = React.memo(function GameOverPanelBase({
   onRetry,
   onHome,
   onContinue,
+  needsAd,
   canContinue,
 }: Props) {
   const enter = useSharedValue(0);
@@ -237,12 +240,17 @@ export const GameOverPanel = React.memo(function GameOverPanelBase({
         <Animated.View style={[styles.actions, continueStyle]}>
           <Button
             label="CONTINUE"
-            icon="📺"
+            icon={needsAd ? '📺' : '▶'}
             variant="primary"
             disabled={!canContinue}
             onPress={onContinue}
           />
-          <Button label="RETRY" icon="↻" onPress={onRetry} />
+          <Button
+            label="RETRY"
+            icon={needsAd ? '📺' : '↻'}
+            disabled={!canContinue}
+            onPress={onRetry}
+          />
           <Button label="HOME" variant="secondary" onPress={onHome} />
         </Animated.View>
       </Animated.View>

@@ -11,6 +11,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AdBanner } from '../ads/AdBanner';
 import { birdById } from '../data/birds';
 import { useStore } from '../state/GameStore';
 import {
@@ -68,7 +69,7 @@ export function HomeScreen({ navigation }: Props) {
       <View
         style={[
           styles.content,
-          { paddingTop: insets.top + s(12), paddingBottom: insets.bottom + s(20) },
+          { paddingTop: insets.top + s(12), paddingBottom: s(16) },
         ]}
       >
         <View style={styles.topRow}>
@@ -132,6 +133,10 @@ export function HomeScreen({ navigation }: Props) {
             onPress={go('Settings')}
           />
         </View>
+      </View>
+
+      <View style={{ paddingBottom: insets.bottom }}>
+        <AdBanner />
       </View>
     </View>
   );

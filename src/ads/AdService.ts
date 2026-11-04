@@ -4,6 +4,7 @@ import GoogleMobileAds, {
   AdsConsentDebugGeography,
   AdsConsentStatus,
   TestIds,
+  useInterstitialAd,
   useRewardedAd,
 } from 'react-native-google-mobile-ads';
 
@@ -20,12 +21,45 @@ export const REWARDED_AD_UNIT_ID = __DEV__
   ? TestIds.REWARDED
   : 'ca-app-pub-4687548663016677/6741754856';
 
+/**
+ * TODO: create a Banner and an Interstitial ad unit in the AdMob console and
+ * paste their IDs here. While these are empty, release builds simply skip
+ * those ads (debug builds always use Google's test IDs).
+ */
+const BANNER_AD_UNIT_ID_PROD = '';
+const INTERSTITIAL_AD_UNIT_ID_PROD = '';
+
+export const BANNER_AD_UNIT_ID: string | null = __DEV__
+  ? TestIds.ADAPTIVE_BANNER
+  : BANNER_AD_UNIT_ID_PROD || null;
+
+export const INTERSTITIAL_AD_UNIT_ID: string | null = __DEV__
+  ? TestIds.INTERSTITIAL
+  : INTERSTITIAL_AD_UNIT_ID_PROD || null;
+
+/**
+ * Retry/Continue are free for the first N-1 lost runs; on every Nth loss a
+ * rewarded ad plays first.
+ */
+export const CONTINUE_AD_EVERY_N_LOSSES = 3;
+
 /* ----------------------------------------------------------------- state */
 
 let isInitialized = false;
 
 export function isAdMobReady(): boolean {
   return isInitialized;
+}
+
+let lossCount = 0;
+
+/**
+ * Records a lost run and returns `true` when an ad should play before the
+ * player goes again (every {@link CONTINUE_AD_EVERY_N_LOSSES} losses).
+ */
+export function recordLoss(): boolean {
+  lossCount += 1;
+  return lossCount % CONTINUE_AD_EVERY_N_LOSSES === 0;
 }
 
 /* ------------------------------------------------------------- consent */
@@ -146,5 +180,36 @@ export function useRewardedAdFlow() {
     isShowing,
     load: ad.load,
     showAd,
+  };
+}
+
+/* ------------------------------------------------- interstitial hook */
+
+/**
+ * Keeps an interstitial ad pre-loaded and exposes `showIfReady()`, which
+ * shows it only if one is loaded (never blocks the player waiting on a load).
+ */
+export function useInterstitialAdFlow() {
+  const ad = useInterstitialAd(INTERSTITIAL_AD_UNIT_ID, {
+    requestNonPersonalizedAdsOnly: true,
+  });
+
+  const { isLoaded, isShowing, load } = ad;
+  useEffect(() => {
+    if (INTERSTITIAL_AD_UNIT_ID && !isLoaded && !isShowing) {
+      load();
+    }
+  }, [isLoaded, isShowing, load]);
+
+  const showIfReady = useCallback((): boolean => {
+    if (!ad.isLoaded || ad.isShowing) return false;
+    ad.show();
+    return true;
+  }, [ad]);
+
+  return {
+    isLoaded: ad.isLoaded,
+    isShowing: ad.isShowing,
+    showIfReady,
   };
 }
