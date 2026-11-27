@@ -97,7 +97,7 @@ export function HomeScreen({ navigation }: Props) {
 
           <View style={styles.titleBlock}>
             <OutlinedText size={fs(38)} letterSpacing={1.2}>
-              FLAPPY WINGS
+              FLY WINGS
             </OutlinedText>
             <OutlinedText size={fs(24)} color={colors.star} letterSpacing={4}>
               ADVENTURE

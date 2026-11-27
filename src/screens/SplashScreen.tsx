@@ -94,7 +94,7 @@ export function SplashScreen({ navigation }: Props) {
 
         <Animated.View style={[styles.titleBlock, titleStyle]}>
           <OutlinedText size={fs(40)} letterSpacing={1.5}>
-            FLAPPY WINGS
+            FLY WINGS
           </OutlinedText>
           <OutlinedText size={fs(26)} color={colors.star} letterSpacing={4}>
             ADVENTURE

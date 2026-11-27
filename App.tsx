@@ -1,5 +1,5 @@
 /**
- * Flappy Wings Adventure
+ * Fly Wings
  *
  * @format
  */

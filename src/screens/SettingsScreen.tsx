@@ -142,7 +142,7 @@ export function SettingsScreen({ navigation }: Props) {
           </Panel>
 
           <Text allowFontScaling={false} style={styles.version}>
-            Flappy Wings Adventure
+            Fly Wings
           </Text>
         </ScrollView>
       </View>
