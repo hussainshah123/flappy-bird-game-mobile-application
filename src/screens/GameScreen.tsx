@@ -6,7 +6,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { runOnJS } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { recordLoss, useRewardedAdFlow } from '../ads/AdService';
+import { recordLoss, useInterstitialAdFlow } from '../ads/AdService';
 import { SoundManager, playSfx } from '../audio/SoundManager';
 import { birdById } from '../data/birds';
 import { useGameEngine } from '../game/useGameEngine';
@@ -25,7 +25,7 @@ interface Results {
   result: RunResult;
   outcome: RunOutcome;
   best: number;
-  /** Every 3rd loss, Retry/Continue play a rewarded ad first. */
+  /** Every 3rd loss, Retry/Continue play an interstitial first. */
   needsAd: boolean;
 }
 
@@ -37,8 +37,8 @@ export function GameScreen({ navigation }: Props) {
   const [results, setResults] = useState<Results | null>(null);
   const [paused, setPaused] = useState(false);
 
-  // Rewarded ad, played before Retry/Continue on every 3rd loss.
-  const { isLoaded: adLoaded, isShowing: adShowing, showAd } = useRewardedAdFlow();
+  // Interstitial, played before Retry/Continue on every 3rd loss.
+  const { isLoaded: adLoaded, isShowing: adShowing, showAd } = useInterstitialAdFlow();
 
   // The engine calls this from the UI thread via runOnJS the moment the bird
   // hits the ground, so it must not depend on any render-scoped state.
